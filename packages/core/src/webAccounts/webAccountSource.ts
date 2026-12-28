@@ -267,6 +267,27 @@ export class WebAccountSource {
     }
   }
 
+  // Brings the open sign in popup to the front, or starts the sign in again if the window is closed or can no
+  // longer be reached (for example after a Cross-Origin-Opener-Policy page cleared it).
+  showWindow(): void {
+    const account = this.signingIn;
+    if (!account) {
+      return;
+    }
+    const popup = this.attempt?.popup;
+    if (popup) {
+      try {
+        if (!popup.closed) {
+          popup.focus();
+          return;
+        }
+      } catch {
+        // A cross-origin isolated page can throw when reading or focusing the popup; reopen below.
+      }
+    }
+    void this.signIn(account);
+  }
+
   // The plan of the account that answers, when that account sells one: TensorPass's.
   planAccess(): PlanAccess | null {
     const held = this.store.read();

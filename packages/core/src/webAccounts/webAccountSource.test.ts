@@ -468,3 +468,63 @@ test('a catalog that fails lets the question go as to a model that does not say,
     await web.readsSettled();
     assert.equal(asked, 2);
   });
+
+test('showWindow focuses an open sign in popup without starting a new sign in', async () => {
+  const browser = installBrowser({ href: `${ORIGIN}/` });
+  const opener = source();
+  await opener.web.signIn('tensorpass');
+  const popup = browser.popups[0];
+  let focused = 0;
+  (popup as unknown as { focus: () => void }).focus = () => {
+    focused += 1;
+  };
+
+  opener.web.showWindow();
+  assert.equal(focused, 1);
+  assert.equal(browser.popups.length, 1);
+  assert.equal(popup.closed, false);
+  assert.equal(opener.web.state().status, 'signingIn');
+  opener.web.cancel();
+});
+
+test('showWindow restarts the sign in when the popup is closed', async () => {
+  const browser = installBrowser({ href: `${ORIGIN}/` });
+  const opener = source();
+  await opener.web.signIn('tensorpass');
+  const firstPopup = browser.popups[0];
+  firstPopup.close();
+
+  opener.web.showWindow();
+  await until(opener.changes, 'signingIn');
+  assert.equal(browser.popups.length, 2);
+  assert.equal(browser.popups[1].closed, false);
+  assert.equal(opener.web.state().status, 'signingIn');
+  opener.web.cancel();
+});
+
+test('showWindow restarts the sign in when focusing the popup throws (COOP isolation)', async () => {
+  const browser = installBrowser({ href: `${ORIGIN}/` });
+  const opener = source();
+  await opener.web.signIn('tensorpass');
+  const firstPopup = browser.popups[0];
+  (firstPopup as unknown as { focus: () => void }).focus = () => {
+    throw new Error('Blocked by Cross-Origin-Opener-Policy');
+  };
+
+  opener.web.showWindow();
+  await until(opener.changes, 'signingIn');
+  assert.equal(browser.popups.length, 2);
+  assert.equal(firstPopup.closed, true);
+  assert.equal(browser.popups[1].closed, false);
+  assert.equal(opener.web.state().status, 'signingIn');
+  opener.web.cancel();
+});
+
+test('showWindow does nothing when no sign in is in progress', () => {
+  const browser = installBrowser({ href: `${ORIGIN}/` });
+  const opener = source();
+
+  opener.web.showWindow();
+  assert.equal(browser.popups.length, 0);
+  assert.equal(opener.web.state().status, 'noWallet');
+});

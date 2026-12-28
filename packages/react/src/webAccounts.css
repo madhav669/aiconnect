@@ -68,6 +68,30 @@
   outline-offset: 3px;
 }
 
+.aic-web-button-primary {
+  border-color: var(--aic-ink);
+  background: var(--aic-ink);
+  color: var(--aic-surface);
+}
+
+.aic-web-button-primary:hover {
+  opacity: 0.9;
+}
+
+.aic-web-button-quiet {
+  min-height: 36px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--aic-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.aic-web-button-quiet:hover {
+  border-color: transparent;
+  color: var(--aic-ink);
+}
+
 .aic-web-mark {
   display: inline-block;
   width: 20px;

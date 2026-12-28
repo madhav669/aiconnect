@@ -243,6 +243,10 @@ export class AiConnect {
     this.web.cancel();
   }
 
+  showSignInWindow(): void {
+    this.web.showWindow();
+  }
+
   // The TensorPass plan of the web account that answers, for the chat's offer to subscribe when the account
   // has no plan yet; null for any other account.
   planAccess(): PlanAccess | null {

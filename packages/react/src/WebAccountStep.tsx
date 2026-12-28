@@ -45,7 +45,18 @@ export function WebSigningIn({ account, placement }: { account: WebAccountId; pl
       <ConnectRing live />
       <p className="aic-web-title">{withAccount(webMessages.signingInTitle, WEB_ACCOUNT_NAMES[account])}</p>
       <p className="aic-web-text">{webMessages.signingInText}</p>
-      <button type="button" className="aic-web-button" onClick={() => client.cancelSignIn()}>
+      <button
+        type="button"
+        className="aic-web-button aic-web-button-primary"
+        onClick={() => client.showSignInWindow()}
+      >
+        {webMessages.showWindow}
+      </button>
+      <button
+        type="button"
+        className="aic-web-button aic-web-button-quiet"
+        onClick={() => client.cancelSignIn()}
+      >
         {webMessages.cancel}
       </button>
     </div>
