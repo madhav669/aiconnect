@@ -16,7 +16,7 @@ export interface WebAccountMessages {
   signInWith?: string;
   signingInTitle: string;
   signingInText: string;
-  showWindow: string;
+  showWindow?: string;
   cancel: string;
   answers: Record<WebAccountId, string>;
   // Under the account that answers: where the sign in lives, and who can read it.
@@ -36,7 +36,7 @@ export interface WebAccountMessages {
 }
 
 // Every word of a language, once the site's words are laid over the built in ones.
-export type WebAccountWords = WebAccountMessages & { connect: ConnectChoiceMessages };
+export type WebAccountWords = WebAccountMessages & { connect: ConnectChoiceMessages; showWindow: string };
 
 // `{count}` stands for the free answers left. `used`, `busy` and `refused` say why the free answers ended, before the
 // invitation to sign in.
@@ -153,7 +153,7 @@ const he: WebAccountWords = {
   connect: builtInConnectMessages.he,
   signingInTitle: 'המשיכו בחלון של {account}',
   signingInText: 'התחברו בחלון הזה. הדף ימשיך מעצמו.',
-  showWindow: 'הצג את החלון',
+  showWindow: 'הצגת החלון',
   cancel: 'ביטול',
   answers: { tensorpass: 'המנוי שלכם ב TensorPass עונה', openrouter: 'החשבון שלכם ב OpenRouter עונה' },
   storedText: 'האתר שומר את ההתחברות שלכם בדפדפן הזה, והסקריפטים של האתר יכולים לקרוא אותה. התוסף AI Wallet '
@@ -282,6 +282,7 @@ export function webCopyOf(locale: Locale, own: WebAccountMessages): WebAccountWo
   return {
     ...builtIn,
     ...own,
+    showWindow: own.showWindow ?? builtIn.showWindow,
     answers: { ...builtIn.answers, ...own.answers },
     failures: { ...builtIn.failures, ...own.failures },
     activeKey: { ...builtIn.activeKey, ...own.activeKey },

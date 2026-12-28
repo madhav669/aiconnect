@@ -41,9 +41,11 @@ export function ActiveKeyNote({ activeKey }: { activeKey: ActiveWebKey }) {
 export function WebSigningIn({ account, placement }: { account: WebAccountId; placement: Placement }) {
   const { client, webMessages } = useAiConnect();
   return (
-    <div className="aic-web-step" data-placement={placement} role="status">
+    <div className="aic-web-step" data-placement={placement}>
       <ConnectRing live />
-      <p className="aic-web-title">{withAccount(webMessages.signingInTitle, WEB_ACCOUNT_NAMES[account])}</p>
+      <p className="aic-web-title" role="status">
+        {withAccount(webMessages.signingInTitle, WEB_ACCOUNT_NAMES[account])}
+      </p>
       <p className="aic-web-text">{webMessages.signingInText}</p>
       <button
         type="button"

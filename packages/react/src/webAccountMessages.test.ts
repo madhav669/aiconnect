@@ -40,6 +40,13 @@ test('words written before the free answers keep the site\'s words and take the 
   assert.equal(copy.plan.weekText, builtInWebMessages.fr.plan.weekText);
 });
 
+test('words written before showWindow keep typechecking and fall back to the built in label', () => {
+  const before: WebAccountMessages = { ...builtInWebMessages.en };
+  delete before.showWindow;
+  const copy = webCopyOf('fr', before);
+  assert.equal(copy.showWindow, builtInWebMessages.fr.showWindow);
+});
+
 test('a set the site words in part keeps its words and takes the built in words it leaves out', () => {
   const own = {
     ...builtInWebMessages.en, free: { intro: 'Ask away, the first answers are on us.' },

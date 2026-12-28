@@ -225,13 +225,16 @@ export class WebAccountSource {
       account: id, state, verifier: randomToken(), redirectUri: callbackAddress(this.signInCallback),
       returnTo: pageAddress(),
     };
-    this.cancel();
+    this.stopAttempt();
     const popup = openSignInWindow();
     const signal = this.begin(popup);
     this.failure = undefined;
     this.activeKey = undefined;
+    const wasSigningIn = this.signingIn === id;
     this.signingIn = id;
-    this.onChange();
+    if (!wasSigningIn) {
+      this.onChange();
+    }
     // A sign in cancelled while its challenge was computed goes no further. Its popup was closed by the
     // cancel, and the browser may already have handed the same named window to the newer sign in.
     return challengeFor(pending.verifier).then((challenge) => {
@@ -253,14 +256,22 @@ export class WebAccountSource {
     });
   }
 
-  // Ends the sign in in progress, closing its popup and stopping its code exchange; an answer it gets later
-  // is ignored.
-  cancel(): void {
+  private stopAttempt(): void {
     this.attempt?.controller.abort();
-    this.attempt?.popup?.close();
+    try {
+      this.attempt?.popup?.close();
+    } catch {
+      // A cross-origin isolated popup can throw on close(); ignore while replacing/cancelling the attempt.
+    }
     this.attempt = null;
     this.pending?.stop();
     this.pending = null;
+  }
+
+  // Ends the sign in in progress, closing its popup and stopping its code exchange; an answer it gets later
+  // is ignored.
+  cancel(): void {
+    this.stopAttempt();
     if (this.signingIn) {
       this.signingIn = null;
       this.onChange();
@@ -268,10 +279,11 @@ export class WebAccountSource {
   }
 
   // Brings the open sign in popup to the front, or starts the sign in again if the window is closed or can no
-  // longer be reached (for example after a Cross-Origin-Opener-Policy page cleared it).
+  // longer be reached. Under Cross-Origin-Opener-Policy, `popup.closed` typically returns `true` (or reading
+  // or focusing it can throw). Does nothing once the callback has arrived and the code exchange is in flight.
   showWindow(): void {
     const account = this.signingIn;
-    if (!account) {
+    if (!account || !this.pending) {
       return;
     }
     const popup = this.attempt?.popup;

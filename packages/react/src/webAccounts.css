@@ -69,13 +69,13 @@
 }
 
 .aic-web-button-primary {
-  border-color: var(--aic-ink);
-  background: var(--aic-ink);
-  color: var(--aic-surface);
+  border-color: var(--aic-accent);
+  background: var(--aic-accent);
+  color: var(--aic-accent-ink);
 }
 
 .aic-web-button-primary:hover {
-  opacity: 0.9;
+  border-color: var(--aic-accent);
 }
 
 .aic-web-button-quiet {
@@ -85,6 +85,8 @@
   color: var(--aic-muted);
   font-size: 14px;
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .aic-web-button-quiet:hover {

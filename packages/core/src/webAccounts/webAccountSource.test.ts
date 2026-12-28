@@ -487,18 +487,23 @@ test('showWindow focuses an open sign in popup without starting a new sign in', 
   opener.web.cancel();
 });
 
-test('showWindow restarts the sign in when the popup is closed', async () => {
+test('showWindow restarts the sign in when the popup is closed without leaving signingIn', async () => {
   const browser = installBrowser({ href: `${ORIGIN}/` });
   const opener = source();
   await opener.web.signIn('tensorpass');
   const firstPopup = browser.popups[0];
+  const firstState = stateIn(firstPopup);
   firstPopup.close();
 
+  const seenCount = opener.changes.length;
   opener.web.showWindow();
-  await until(opener.changes, 'signingIn');
+  await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(browser.popups.length, 2);
   assert.equal(browser.popups[1].closed, false);
+  assert.equal(new URL(browser.popups[1].location.href).origin, 'https://gateway.test');
+  assert.notEqual(stateIn(browser.popups[1]), firstState);
   assert.equal(opener.web.state().status, 'signingIn');
+  assert.equal(opener.changes.slice(seenCount).every((s) => s.status === 'signingIn'), true);
   opener.web.cancel();
 });
 
@@ -512,12 +517,57 @@ test('showWindow restarts the sign in when focusing the popup throws (COOP isola
   };
 
   opener.web.showWindow();
-  await until(opener.changes, 'signingIn');
+  await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(browser.popups.length, 2);
   assert.equal(firstPopup.closed, true);
   assert.equal(browser.popups[1].closed, false);
+  assert.equal(new URL(browser.popups[1].location.href).origin, 'https://gateway.test');
   assert.equal(opener.web.state().status, 'signingIn');
   opener.web.cancel();
+});
+
+test('showWindow restarts the sign in when reading popup.closed throws (COOP isolation)', async () => {
+  const browser = installBrowser({ href: `${ORIGIN}/` });
+  const opener = source();
+  await opener.web.signIn('tensorpass');
+  const firstPopup = browser.popups[0];
+  let reads = 0;
+  Object.defineProperty(firstPopup, 'closed', {
+    get() {
+      reads += 1;
+      if (reads === 1) {
+        throw new Error('Blocked by Cross-Origin-Opener-Policy');
+      }
+      return true;
+    },
+    configurable: true,
+  });
+  firstPopup.close = () => {
+    throw new Error('Blocked by Cross-Origin-Opener-Policy');
+  };
+
+  opener.web.showWindow();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(browser.popups.length, 2);
+  assert.equal(browser.popups[1].closed, false);
+  assert.equal(new URL(browser.popups[1].location.href).origin, 'https://gateway.test');
+  assert.equal(opener.web.state().status, 'signingIn');
+  opener.web.cancel();
+});
+
+test('showWindow does not abort an in-flight code exchange after the callback arrived', async () => {
+  const browser = installBrowser({ href: `${ORIGIN}/` });
+  const opener = source();
+  await opener.web.signIn('tensorpass');
+  const popup = browser.popups[0];
+  const state = stateIn(popup);
+  browser.deliver({ type: 'aiconnect:sign-in', state, code: 'code-exchange' }, ORIGIN);
+
+  // Callback has arrived (`this.pending` is cleared) while code exchange is still running.
+  opener.web.showWindow();
+  assert.equal(browser.popups.length, 1);
+  await until(opener.changes, 'connected');
+  assert.equal(opener.store.read()?.account, 'tensorpass');
 });
 
 test('showWindow does nothing when no sign in is in progress', () => {

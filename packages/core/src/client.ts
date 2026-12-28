@@ -243,6 +243,7 @@ export class AiConnect {
     this.web.cancel();
   }
 
+  // Brings the open sign in window to the front, or restarts the sign in if the window is closed or unreachable.
   showSignInWindow(): void {
     this.web.showWindow();
   }
